@@ -19,7 +19,17 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, ubuntu-22.04, windows-latest]
+        include:
+          # one universal dmg runs natively on Apple silicon and Intel Macs
+          - os: macos-latest
+            target: universal-apple-darwin
+            rust-targets: aarch64-apple-darwin,x86_64-apple-darwin
+          - os: ubuntu-22.04
+            target: ''
+            rust-targets: ''
+          - os: windows-latest
+            target: ''
+            rust-targets: ''
     runs-on: ${{ matrix.os }}
     steps:
       # windows git rewrites line endings by default, which changes the files yarn fetches from
@@ -43,6 +53,8 @@ jobs:
           node-version: 22
 
       - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          targets: ${{ matrix.rust-targets }}
 
       # local development resolves the @wikibonsai packages through portal: paths into sibling
       # repos; the runner has no siblings, so the build installs the published packages instead
@@ -74,13 +86,18 @@ jobs:
 
       - name: build
         shell: bash
-        run: yarn tauri build --config tauri.ci.conf.json
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          if [ -n "$TARGET" ]; then set -- --target "$TARGET"; fi
+          yarn tauri build --config tauri.ci.conf.json "$@"
 
       - name: checksums
         shell: bash
         run: |
-          cd src-tauri/target/release/bundle
-          files=$(find . -type f \( -name '*.dmg' -o -name '*.AppImage' -o -name '*.deb' -o -name '*.rpm' -o -name '*.msi' -o -name '*-setup.exe' \))
+          # bundles land in release/bundle, or <target>/release/bundle for a --target build
+          cd src-tauri/target
+          files=$(find . -type f -path '*/release/bundle/*' \( -name '*.dmg' -o -name '*.AppImage' -o -name '*.deb' -o -name '*.rpm' -o -name '*.msi' -o -name '*-setup.exe' \))
           if command -v sha256sum >/dev/null; then sha256sum $files; else shasum -a 256 $files; fi > "SHA256SUMS-$RUNNER_OS.txt"
           cat "SHA256SUMS-$RUNNER_OS.txt"
 
@@ -90,10 +107,10 @@ jobs:
           if-no-files-found: error
           retention-days: 14
           path: |
-            src-tauri/target/release/bundle/**/*.dmg
-            src-tauri/target/release/bundle/**/*.AppImage
-            src-tauri/target/release/bundle/**/*.deb
-            src-tauri/target/release/bundle/**/*.rpm
-            src-tauri/target/release/bundle/**/*.msi
-            src-tauri/target/release/bundle/**/*-setup.exe
-            src-tauri/target/release/bundle/SHA256SUMS-*.txt
+            src-tauri/target/**/release/bundle/**/*.dmg
+            src-tauri/target/**/release/bundle/**/*.AppImage
+            src-tauri/target/**/release/bundle/**/*.deb
+            src-tauri/target/**/release/bundle/**/*.rpm
+            src-tauri/target/**/release/bundle/**/*.msi
+            src-tauri/target/**/release/bundle/**/*-setup.exe
+            src-tauri/target/SHA256SUMS-*.txt
