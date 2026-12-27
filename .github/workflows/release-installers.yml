@@ -82,6 +82,9 @@ jobs:
           YARN_ENABLE_IMMUTABLE_INSTALLS: 'false'
         run: |
           corepack enable
+          # yarn packs the three-bmfont-text git dependency on the fly; the archive windows packs
+          # differs byte for byte from the locked one, though its source is pinned to one commit
+          if [ "$RUNNER_OS" = "Windows" ]; then export YARN_CHECKSUM_BEHAVIOR=update; fi
           yarn install
 
       - name: build
