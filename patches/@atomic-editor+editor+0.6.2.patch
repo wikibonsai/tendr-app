@@ -1,0 +1,195 @@
+diff --git a/node_modules/@atomic-editor/editor/dist/inline-preview.js b/node_modules/@atomic-editor/editor/dist/inline-preview.js
+index 67f18b3..e9477d7 100644
+--- a/node_modules/@atomic-editor/editor/dist/inline-preview.js
++++ b/node_modules/@atomic-editor/editor/dist/inline-preview.js
+@@ -412,11 +412,15 @@ function buildInlineDecorations(view) {
+                 }
+             }
+             if (node.name === 'Link' && view.hasFocus) {
+-                for (const range of state.selection.ranges) {
+-                    // Inclusive overlap: cursor sitting exactly on either
+-                    // boundary counts as inside, matching the UX where the
+-                    // next keystroke affects the link.
+-                    if (range.from <= node.to && range.to >= node.from) {
++                // PATCHED (tendr-app): line-based reveal, matching every other
++                // construct (RULED 2026-08-31 -- full-line reveal, one rhythm).
++                // Upstream used span-overlap ("cursor entered the link
++                // specifically"); here a cursor ANYWHERE on the link's line(s)
++                // reveals its syntax, consistent with the WB reveal engine.
++                const firstLine = doc.lineAt(node.from).number;
++                const lastLine = doc.lineAt(node.to).number;
++                for (let n = firstLine; n <= lastLine; n++) {
++                    if (activeLines.has(n)) {
+                         activeLinkStarts.add(node.from);
+                         break;
+                     }
+@@ -568,9 +572,13 @@ function buildInlineDecorations(view) {
+                 // spurious leading space.
+                 const hasTrailingSpace = doc.sliceString(node.to, node.to + 1) === ' ';
+                 const markEnd = hasTrailingSpace ? node.to + 1 : node.to;
++                // PATCHED (tendr-app): reveal the RAW list/task marker on the
++                // active line for editing — layout holds (padding/alcove stay).
++                const markerLineActive = activeLines.has(line.number);
+                 if (taskFrom !== undefined) {
+                     // Hide `- ` (ListMark through the space before `[`).
+-                    pushReplace(ranges, doc, node.from, taskFrom);
++                    if (!markerLineActive)
++                        pushReplace(ranges, doc, node.from, taskFrom);
+                 }
+                 else {
+                     const markText = doc.sliceString(node.from, node.to);
+@@ -578,7 +586,8 @@ function buildInlineDecorations(view) {
+                         // Bullet: substitute with the fixed-width marker
+                         // widget, swallowing the trailing space so content
+                         // starts precisely at padding-left.
+-                        pushReplace(ranges, doc, node.from, markEnd, { widget: BULLET_WIDGET });
++                        if (!markerLineActive)
++                            pushReplace(ranges, doc, node.from, markEnd, { widget: BULLET_WIDGET });
+                     }
+                     else {
+                         // Ordered list (or anything else with a non-standard
+@@ -642,9 +651,11 @@ function buildInlineDecorations(view) {
+                 const hasTrailingSpace = node.to < doc.length &&
+                     doc.sliceString(node.to, node.to + 1) === ' ';
+                 const replaceTo = hasTrailingSpace ? node.to + 1 : node.to;
+-                pushReplace(ranges, doc, node.from, replaceTo, {
+-                    widget: new TaskCheckboxWidget(checked),
+-                });
++                // PATCHED (tendr-app): raw `[ ]` / `[x]` on the active line
++                if (!activeLines.has(doc.lineAt(node.from).number))
++                    pushReplace(ranges, doc, node.from, replaceTo, {
++                        widget: new TaskCheckboxWidget(checked),
++                    });
+                 if (checked) {
+                     const lineNum = doc.lineAt(node.from).number;
+                     const line = doc.line(lineNum);
+diff --git a/node_modules/@atomic-editor/editor/dist/table-widget.js b/node_modules/@atomic-editor/editor/dist/table-widget.js
+index aee407c..b02576d 100644
+--- a/node_modules/@atomic-editor/editor/dist/table-widget.js
++++ b/node_modules/@atomic-editor/editor/dist/table-widget.js
+@@ -172,6 +172,16 @@ function matchCellMarkAt(raw, from) {
+             end: highlight.end,
+         };
+     }
++    // PATCHED (tendr-app): WikiBonsai `[[target]]` / `[[target|alias]]` /
++    // `![[embed]]` — display alias-or-target, marks keep the raw for the
++    // cell round-trip, `data-wiki-fname` lets the host wire navigation.
++    m = rest.match(/^(!?)\[\[([^[\]|\n]+)(?:\|([^[\]\n]+))?\]\]/);
++    if (m) {
++        return {
++            token: { type: 'wikilink', embed: m[1] === '!', target: m[2], alias: m[3] || null },
++            end: from + m[0].length,
++        };
++    }
+     // Link `[text](url)`. Reject empty text / url via `+` quantifiers.
+     // `]` and `)` can't appear unescaped inside their respective fields.
+     m = rest.match(/^\[([^\]\n]+)\]\(([^\s)"'\n]+)\)/);
+@@ -273,6 +283,24 @@ function renderCellToken(tok) {
+         wrap.appendChild(makeCellMark('=='));
+         return wrap;
+     }
++    // PATCHED (tendr-app): wikilink cell token — same hidden-mark round-trip
++    // pattern as the marks below; the host app's handlers navigate/preview
++    // via `data-wiki-fname`.
++    if (tok.type === 'wikilink') {
++        const wrap = document.createElement('span');
++        wrap.className = 'cm-atomic-wikilink-wrap';
++        wrap.dataset.wikiFname = tok.target;
++        wrap.appendChild(makeCellMark((tok.embed ? '!' : '') + '[['));
++        if (tok.alias) {
++            wrap.appendChild(makeCellMark(tok.target + '|'));
++        }
++        const inner = document.createElement('span');
++        inner.className = 'cm-atomic-wikilink';
++        inner.textContent = tok.alias || tok.target;
++        wrap.appendChild(inner);
++        wrap.appendChild(makeCellMark(']]'));
++        return wrap;
++    }
+     // Link. Shape mirrors the outer-editor markup: `.cm-atomic-link` on
+     // the visible text (picks up link color + external-link icon via
+     // `::after`), faint marks for `[`, `]`, `(`, URL, `)`, and highlight
+diff --git a/node_modules/@atomic-editor/editor/package.json b/node_modules/@atomic-editor/editor/package.json
+index 5cacdb2..fdc9b72 100644
+--- a/node_modules/@atomic-editor/editor/package.json
++++ b/node_modules/@atomic-editor/editor/package.json
+@@ -35,7 +35,15 @@
+       "types": "./dist/code-languages.d.ts",
+       "default": "./dist/code-languages.js"
+     },
+-    "./styles.css": "./dist/styles/inline-preview.css"
++    "./styles.css": "./dist/styles/inline-preview.css",
++    "./inline-preview": {
++      "types": "./dist/inline-preview.d.ts",
++      "default": "./dist/inline-preview.js"
++    },
++    "./table-widget": {
++      "types": "./dist/table-widget.d.ts",
++      "default": "./dist/table-widget.js"
++    }
+   },
+   "files": [
+     "dist",
+@@ -97,20 +105,48 @@
+     "@codemirror/legacy-modes": "^6.0.0"
+   },
+   "peerDependenciesMeta": {
+-    "@codemirror/lang-cpp": { "optional": true },
+-    "@codemirror/lang-css": { "optional": true },
+-    "@codemirror/lang-go": { "optional": true },
+-    "@codemirror/lang-html": { "optional": true },
+-    "@codemirror/lang-java": { "optional": true },
+-    "@codemirror/lang-javascript": { "optional": true },
+-    "@codemirror/lang-json": { "optional": true },
+-    "@codemirror/lang-php": { "optional": true },
+-    "@codemirror/lang-python": { "optional": true },
+-    "@codemirror/lang-rust": { "optional": true },
+-    "@codemirror/lang-sql": { "optional": true },
+-    "@codemirror/lang-xml": { "optional": true },
+-    "@codemirror/lang-yaml": { "optional": true },
+-    "@codemirror/legacy-modes": { "optional": true }
++    "@codemirror/lang-cpp": {
++      "optional": true
++    },
++    "@codemirror/lang-css": {
++      "optional": true
++    },
++    "@codemirror/lang-go": {
++      "optional": true
++    },
++    "@codemirror/lang-html": {
++      "optional": true
++    },
++    "@codemirror/lang-java": {
++      "optional": true
++    },
++    "@codemirror/lang-javascript": {
++      "optional": true
++    },
++    "@codemirror/lang-json": {
++      "optional": true
++    },
++    "@codemirror/lang-php": {
++      "optional": true
++    },
++    "@codemirror/lang-python": {
++      "optional": true
++    },
++    "@codemirror/lang-rust": {
++      "optional": true
++    },
++    "@codemirror/lang-sql": {
++      "optional": true
++    },
++    "@codemirror/lang-xml": {
++      "optional": true
++    },
++    "@codemirror/lang-yaml": {
++      "optional": true
++    },
++    "@codemirror/legacy-modes": {
++      "optional": true
++    }
+   },
+   "devDependencies": {
+     "@codemirror/autocomplete": "^6.20.0",

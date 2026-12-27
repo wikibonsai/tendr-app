@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  tendr .dmg installer background (garden-themed "growing vine" trail).
+  viewBox is in DMG window POINTS (660x400) so it maps 1:1 to the
+  appPosition / applicationFolderPosition coords in tauri.conf.json.
+  Finder draws the real app icon + Applications alias ON TOP of this art;
+  the two icon boxes are left clear (app ends x=229, folder starts x=431).
+  Rasterize to PNG with: rsvg-convert -w 1320 -h 800 background.svg -o background.png
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="660" height="400" viewBox="0 0 660 400">
+  <defs>
+    <!-- parchment / soil sky -->
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0"   stop-color="#f7f2e6"/>
+      <stop offset="0.6" stop-color="#eef0e1"/>
+      <stop offset="1"   stop-color="#e3e7d4"/>
+    </linearGradient>
+    <!-- soft garden-bed band -->
+    <linearGradient id="soil" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#dfe4cf"/>
+      <stop offset="1" stop-color="#d4dbc2"/>
+    </linearGradient>
+    <!-- a single leaf, reused + transformed -->
+    <g id="leaf">
+      <path d="M0,0 C6,-11 22,-13 29,0 C22,13 6,11 0,0 Z"/>
+      <path d="M2,0 C10,-2 20,-1 27,0" fill="none" stroke="#ffffff" stroke-opacity="0.35" stroke-width="1.2"/>
+    </g>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="1.4" stdDeviation="1.6" flood-color="#3c4a2f" flood-opacity="0.18"/>
+    </filter>
+  </defs>
+
+  <!-- backdrop -->
+  <rect x="0" y="0" width="660" height="400" fill="url(#sky)"/>
+
+  <!-- garden bed along the bottom (kept below the icon-label zone) -->
+  <path d="M0,330 C140,312 230,338 330,326 C440,313 520,340 660,324 L660,400 L0,400 Z"
+        fill="url(#soil)"/>
+
+  <!-- the vine: the drag path from app icon (left) into Applications (right) -->
+  <g filter="url(#soft)">
+    <path d="M232,216
+             C272,252 312,258 344,224
+             C372,195 398,172 420,192
+             C433,204 428,216 415,210"
+          fill="none" stroke="#5c7d49" stroke-width="5.5" stroke-linecap="round"/>
+
+    <!-- small upward tendril with a curl, for charm -->
+    <path d="M344,224 C348,205 338,192 350,184 C357,179 364,184 361,191"
+          fill="none" stroke="#6b8f57" stroke-width="3" stroke-linecap="round"/>
+
+    <!-- leaves along the vine (alternating greens + sizes) -->
+    <use href="#leaf" fill="#6f9459" transform="translate(268,241) rotate(34) scale(1.05)"/>
+    <use href="#leaf" fill="#4f7340" transform="translate(301,257) rotate(74)"/>
+    <use href="#leaf" fill="#6f9459" transform="translate(330,241) rotate(118) scale(0.95)"/>
+    <use href="#leaf" fill="#4f7340" transform="translate(356,214) rotate(-22) scale(1.05)"/>
+    <use href="#leaf" fill="#6f9459" transform="translate(385,188) rotate(-40)"/>
+    <use href="#leaf" fill="#4f7340" transform="translate(360,190) rotate(-70) scale(0.8)"/>
+
+    <!-- a couple of soft buds -->
+    <circle cx="407" cy="178" r="3.4" fill="#e7a98c"/>
+    <circle cx="414" cy="186" r="2.6" fill="#f0c38a"/>
+  </g>
+
+  <!-- tiny sprout at the vine's origin, just under the app icon -->
+  <g transform="translate(205,268)" filter="url(#soft)">
+    <path d="M0,0 C-1,-10 -1,-16 0,-22" fill="none" stroke="#5c7d49" stroke-width="2.4" stroke-linecap="round"/>
+    <use href="#leaf" fill="#6f9459" transform="translate(0,-20) rotate(-120) scale(0.55)"/>
+    <use href="#leaf" fill="#4f7340" transform="translate(0,-18) rotate(-55) scale(0.55)"/>
+  </g>
+
+  <!-- faint tagline -->
+  <text x="330" y="372" text-anchor="middle"
+        font-family="Georgia, 'Times New Roman', serif" font-size="13"
+        fill="#6a7355" fill-opacity="0.72" letter-spacing="0.4">
+    grow what you know
+  </text>
+</svg>

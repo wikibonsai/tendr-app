@@ -1,0 +1,32 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "tendr desktop: fs reads with no static path scope (the vault registry grants each listed vault at runtime; writes, new folders, deletes and moves ride the app's guarded write_text_path, write_binary_path, create_dir_path, remove_path and rename_path), confirm and save dialogs, web and mail links, reveal in the file manager, window show, size and fullscreen",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "core:window:allow-close",
+    "core:window:allow-destroy",
+    "core:window:allow-show",
+    "core:window:allow-set-focus",
+    "core:window:allow-set-fullscreen",
+    "core:window:allow-set-size",
+    "core:window:allow-unmaximize",
+    "core:window:allow-center",
+    "dialog:allow-confirm",
+    "dialog:allow-save",
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [
+        { "url": "http://*" },
+        { "url": "https://*" },
+        { "url": "mailto:*" }
+      ]
+    },
+    "opener:allow-reveal-item-in-dir",
+    "fs:allow-read-text-file",
+    "fs:allow-read-dir",
+    "fs:allow-exists",
+    "fs:allow-stat"
+  ]
+}

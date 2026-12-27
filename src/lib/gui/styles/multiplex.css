@@ -1,0 +1,110 @@
+/* Multiplex — svelte-splitpanes theming (main-theme + sidebar-theme).
+ *
+ * Global overrides for the splitpane workspace: svelte-splitpanes renders `.splitpanes`
+ * with a theme class, so these can't be scoped into a component. Uses app-chrome tokens
+ * (--wb-dirt / --wb-background-color / --wb-hover-color / --wb-accent-color-light) — load AFTER app.css.
+ * from: https://orefalo.github.io/svelte-splitpanes/examples/styling/splitters
+ *
+ * The two themes share ALL splitter chrome; only the pane background differs
+ * (main = --wb-dirt workspace, sidebar = --wb-background-color). Nested splitters
+ * carry their real theme class (threaded via Splitter.svelte's theme prop),
+ * so the self-form selectors below reach every nesting level.
+ */
+
+/* pane background — the one per-theme difference */
+.splitpanes.main-theme .splitpanes__pane {
+  background-color: var(--wb-dirt);
+  flex-grow: 1; /* fill the remaining space */
+}
+.splitpanes.sidebar-theme .splitpanes__pane {
+  background-color: var(--wb-background-color);
+}
+
+/* shared splitter chrome */
+
+.splitpanes.main-theme .splitpanes__splitter,
+.splitpanes.sidebar-theme .splitpanes__splitter {
+  background-color: var(--wb-background-color);
+  box-sizing: border-box;
+  position: relative;
+  flex-shrink: 0;
+  transition: background-color 0.15s;
+}
+/* full bar highlights green on hover — not just the center handle. Pinned to the
+   canonical green (not --wb-hover-color, which the parchment light theme warmed to gold). */
+.splitpanes.main-theme .splitpanes__splitter:hover,
+.splitpanes.sidebar-theme .splitpanes__splitter:hover {
+  background-color: var(--wb-syntax-wiki);
+}
+/* resting divider: a single full-length line at the full accent weight the
+   ancestor/child bars used to carry — the eye lands on the real pane edge */
+.splitpanes.main-theme .splitpanes__splitter:before,
+.splitpanes.sidebar-theme .splitpanes__splitter:before {
+  content: "";
+  position: absolute;
+  background-color: var(--wb-accent-color-light);
+  transition: opacity 0.15s;
+}
+.splitpanes.main-theme .splitpanes__splitter:hover:before,
+.splitpanes.sidebar-theme .splitpanes__splitter:hover:before {
+  opacity: 0;
+}
+.splitpanes.main-theme .splitpanes__splitter:first-child,
+.splitpanes.sidebar-theme .splitpanes__splitter:first-child {
+  cursor: auto;
+}
+
+/* nested splitpanes' splitters sit above their siblings */
+.main-theme.splitpanes .splitpanes .splitpanes__splitter,
+.sidebar-theme.splitpanes .splitpanes .splitpanes__splitter {
+  z-index: 1;
+}
+
+/* geometry: 7px grab bar, 1px centered line */
+.main-theme.splitpanes--vertical > .splitpanes__splitter,
+.sidebar-theme.splitpanes--vertical > .splitpanes__splitter {
+  width: 7px;
+  cursor: col-resize;
+}
+.main-theme.splitpanes--vertical > .splitpanes__splitter:before,
+.sidebar-theme.splitpanes--vertical > .splitpanes__splitter:before {
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  left: 50%;
+  margin-left: -0.5px;
+}
+.main-theme.splitpanes--horizontal > .splitpanes__splitter,
+.sidebar-theme.splitpanes--horizontal > .splitpanes__splitter {
+  height: 7px;
+  cursor: row-resize;
+}
+.main-theme.splitpanes--horizontal > .splitpanes__splitter:before,
+.sidebar-theme.splitpanes--horizontal > .splitpanes__splitter:before {
+  left: 0;
+  right: 0;
+  height: 1px;
+  top: 50%;
+  margin-top: -0.5px;
+}
+
+/* islands (see gui/state/look.ts): the window-level splits (`.frame`) and the
+   sidebar splits become negative space on the frame. Main's own splits keep their
+   lines: main is ONE island. Hover lights the whole gap, same as a classic bar. */
+
+html[data-look='islands'] .splitpanes.frame > .splitpanes__pane,
+html[data-look='islands'] .splitpanes.sidebar-theme .splitpanes__pane {
+  background-color: transparent;
+}
+html[data-look='islands'] .splitpanes.frame > .splitpanes__splitter,
+html[data-look='islands'] .splitpanes.sidebar-theme .splitpanes__splitter {
+  background-color: transparent;
+}
+html[data-look='islands'] .splitpanes.frame > .splitpanes__splitter:hover,
+html[data-look='islands'] .splitpanes.sidebar-theme .splitpanes__splitter:hover {
+  background-color: var(--wb-syntax-wiki);
+}
+html[data-look='islands'] .splitpanes.frame > .splitpanes__splitter:before,
+html[data-look='islands'] .splitpanes.sidebar-theme .splitpanes__splitter:before {
+  opacity: 0;
+}

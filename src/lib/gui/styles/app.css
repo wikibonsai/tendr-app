@@ -1,0 +1,674 @@
+/* src: https://github.com/wikibonsai/jekyll-wikibonsai/blob/ddc978d53c2eb40f018060207a0760f6e2f42cb4/_data/themes.yml */
+
+/* registered so the focus-runner's conic-gradient angle interpolates as an angle
+ * (unregistered custom props animate discretely and would jump, not sweep). */
+@property --focus-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
+/* base */
+
+:root {
+  /* ── z-index scale ──────────────────────────────────────────────────
+   * The app's cross-view layering, low → high — ONE place to see how things
+   * stack. Purely component-LOCAL stacking (a z-index:0/1 that only orders one
+   * component's own children/pseudo-elements) stays a literal; these tokens are
+   * the layers that span the app.
+   *
+   *   overlay-tool a tool's overlay over its own pane (graph zen btn, editor
+   *                breadcrumb, focus-runner glow)
+   *   sticky       sticky sidebars / toolbars
+   *   corner       the persistent sidebar corner-toggles overlaying the toolbar edge
+   *   tabs         the view tab bar
+   *   view         pane container / splitter
+   *   drag         dnd drag preview (above panes, below popovers)
+   *   popover      context menus, hover previews, zombie hints
+   *   modal        modal backdrop + content — masks popovers
+   *   topmost      inline rename input, the completion menu
+   */
+  --z-overlay-tool: 6;
+  --z-sticky: 10;
+  --z-corner: 50;
+  --z-tabs: 100;
+  --z-view: 1500;
+  --z-drag: 2000;
+  --z-popover: 3000;
+  --z-modal-backdrop: 4000;
+  --z-modal: 4100;
+  --z-topmost: 5000;
+
+  /* dimensions */
+
+  --toolbar-side-width: 40px; /* height should be 100vh */
+
+  /* ── chrome (per look) ─────────────────────────────────────────────
+   * classic values here; html[data-look='islands'] below overrides them.
+   * see gui/state/look.ts.
+   *
+   *   frame    surface behind the panes: activity bar, status bar, gaps
+   *   divider  the 1px separator between chrome regions
+   *   gap      negative space between islands
+   *   radius   island corner radius
+   *   topbar-height     the frame's top edge (absent in classic)
+   *   statusbar-height  the frame's bottom edge
+   *   statusbar-font    status bar type size, sized to fill its edge
+   *   empty-rail-width  a rail with no actions: dropped in classic, the frame's edge in islands
+   *   toggle-top     the sidebar corner toggles' offset: classic centers them in
+   *                  the 35px toolbar row ((35 - 28) / 2 ≈ 4), islands in the topbar
+   *   rail-icon / rail-icon-margin   rail button box + its vertical margin
+   *   rail-pad                       the rails' top and bottom padding
+   *   bar-icon / bar-icon-gap        top-row button box (sidebar icons, corner
+   *                                  toggles) + the space between them
+   *   icon-glyph                     the svg size inside either
+   *   toggle-reserve space a toolbar keeps clear for a toggle overlaying its edge
+   *                  (islands seats the toggles in the topbar, so none)
+   */
+  --chrome-frame: var(--wb-background-accent-color);
+  --chrome-divider: var(--wb-accent-color-light);
+  --chrome-gap: 0px;
+  --chrome-radius: 0px;
+  --chrome-topbar-height: 0px;
+  --chrome-statusbar-height: 20px;
+  --chrome-statusbar-font: 0.7em;
+  --chrome-empty-rail-width: 0px;
+  --chrome-toggle-top: 4px;
+  /* toggle offset from the rail's inner edge: just inside the workspace */
+  --chrome-toggle-offset: 4px;
+  --chrome-toggle-reserve: 36px;
+  --chrome-rail-icon: 32px;
+  --chrome-rail-icon-margin: 2px;
+  --chrome-rail-pad: 8px;
+  --chrome-bar-icon: 28px;
+  --chrome-bar-icon-gap: 2px;
+  --chrome-icon-glyph: 20px;
+
+  /* the one modal-shell drop shadow (settings / wizard / confirm dialogs) */
+  --shadow-modal: 0 8px 32px rgba(0, 0, 0, 0.2);
+
+  /* the ONE code surface (inline code, fenced blocks, live-editor twins) —
+   * recedes below its background in both themes. DERIVED (color-mix), so it
+   * stays hand-written here per the no-derivation palette ruling. */
+  --code-bg: color-mix(in srgb, var(--wb-editor-content-bg) 88%, black 12%);
+
+  /* ── chrome COLOR tokens live in palette.json (generated into theme.css) ──
+   * text/background/surface/accent/hover/button/editor-surface colors moved
+   * there (Phase 2-A, RULED 2026-09-19: sparse themes, literal values only —
+   * three formerly-derived tokens are flattened; notes in chromeProps).
+   * Below: the --wb-node/link/view/snippet family (STAYS here until the
+   * presentation-cascade work) + layout/effect tokens (never theme-authored). */
+
+  /* two-level wikilink colors. editor/markdown (inline CM + rendered HTML) uses the
+   * green --wb-syntax-* tokens; the plugin/chrome views (knowtree, context, banners,
+   * picker) use these neutral --wb-view-* tokens. Zombie is the one shared grey at
+   * both levels; only the VALID color differs (white in views, green in markdown). */
+  --wb-view-link: var(--wb-text-color);
+  --wb-view-zombie: var(--wb-syntax-invalid);
+  /* node-kind band colors — one source of truth for the colored node dot/band
+   * across the graph, knowtree, and context views (theme-aware). doc/zombie/band
+   * ride existing theme tokens; index/current gold read fine on light + dark;
+   * only template's cream needs a darker light-theme variant (below). */
+  --wb-node-index: #d4a017;                 /* index / branch */
+  --wb-node-doc: var(--wb-syntax-wiki);     /* doc / leaf */
+  --wb-node-template: #b58b3a;              /* template (light-visible tan) */
+  --wb-node-media: #26a69a;                 /* media / attachments — teal, matching the file-
+                                             * tree image icon (components/icons/filetype/
+                                             * image.svelte); distinct from zombie's muted grey */
+  --wb-node-zombie: var(--wb-accent-text-color);
+  --wb-node-current: #f0c61f;               /* current / active node */
+  /* node band — mirrors treehouze exactly: a fixed color when set, else a darkened
+   * shade of the node's own kind color (darkenHex(color, 0.7) === mixing 30% black).
+   * LIGHT (here): 'none' graph band → treehouze darkens; the views darken per kind.
+   * DARK (below): a fixed grey band for both graph and views. */
+  --wb-node-band: none;                     /* graph: 'none' → treehouze darkenHex */
+  --wb-node-index-band: color-mix(in srgb, var(--wb-node-index), black 30%);
+  --wb-node-doc-band: color-mix(in srgb, var(--wb-node-doc), black 30%);
+  --wb-node-zombie-band: color-mix(in srgb, var(--wb-node-zombie), black 30%);
+  /* link-kind colors — the graph's web-axis fallback tier (treehouze linkkinds.ref):
+   * an uncolored/undeclared reftype falls through to its slot's kind color. All
+   * three default to the neutral link color (the value the graph already draws),
+   * so overriding one — e.g. a distinct embed tint — is a pure theme decision. */
+  --wb-link-attr: var(--wb-accent-color-light);
+  --wb-link-link: var(--wb-accent-color-light);
+  --wb-link-embed: var(--wb-accent-color-light);
+  /* context-snippet sentence text — deliberately offset from the highlighted
+   * ref so LINKS read bright against muted prose. One formula doesn't fit both
+   * themes (dark needs a dimmer sentence for the ref to pop), so dark themes
+   * override below. */
+  --wb-snippet-text: color-mix(in srgb, var(--wb-text-color) 35%, var(--wb-accent-text-color));
+  --wb-snippet-mark: var(--wb-syntax-wiki);
+  /* recessed context-box surface (search-result + context-view snippets) — sits
+   * DARKER than the parchment bg so it reads as recessed, but softer than the
+   * old heavy tan so the text stays comfortable to read. */
+  --wb-context-box-bg: color-mix(in srgb, var(--wb-accent-color-dark) 50%, white);
+  /* inactive tabs ride the recessed accent surface (the color a hovered tab used
+   * to show) — reads distinct from the active tab across every theme. */
+  --tab-inactive-bg: var(--wb-accent-color-light);
+}
+
+/* an island: a pane-level surface (main, console dock, each sidebar view). its
+ * corners round under islands; classic radius is 0, so it is a plain box there. */
+.island {
+  height: 100%;
+  width: 100%;
+  border-radius: var(--chrome-radius);
+  overflow: hidden;
+}
+
+/* pointer-drag in flight (see gui/interact/dnd/pointer-drag.ts): the machine
+ * owns what a native drag session used to provide — grab cursor + global
+ * text-selection suppression while the preview is up */
+body.tab-pointer-dragging,
+body.tab-pointer-dragging * {
+  cursor: grabbing !important;
+  /* selection suppression must reach EVERY descendant with force: elements
+   * that declare their own user-select (CodeMirror's .cm-content sets `text`)
+   * ignore an ancestor's `none` -- sweeping a drag across the editor was
+   * highlighting text under the drop indicator */
+  user-select: none !important;
+  -webkit-user-select: none !important;
+}
+
+/* islands chrome: the frame (same surface as the classic rail) wraps the app on
+ * all four sides, every edge as thick as the rail; panes float on it as islands,
+ * divided by gaps, not lines. */
+html[data-look='islands'] {
+  --toolbar-side-width: 34px;
+  --chrome-divider: transparent;
+  --chrome-gap: 6px;
+  --chrome-radius: 8px;
+  --chrome-topbar-height: var(--toolbar-side-width);
+  --chrome-statusbar-height: var(--toolbar-side-width);
+  --chrome-statusbar-font: 0.8em;
+  --chrome-empty-rail-width: var(--toolbar-side-width);
+  /* centered in the topbar: (34 - 26) / 2 */
+  --chrome-toggle-top: 4px;
+  /* back into the corner cell, centered over the rail: -(34 + 26) / 2 */
+  --chrome-toggle-offset: calc((var(--toolbar-side-width) + var(--chrome-bar-icon)) / -2);
+  --chrome-toggle-reserve: 0px;
+  /* smaller glyphs in roomier cells, so the icons breathe. every icon sits in a
+     34px square like the corner toggle's cell, so rails, strips, and toggles all
+     space 8px apart: 34 - 26 */
+  --chrome-rail-icon: 26px;
+  --chrome-rail-icon-margin: 4px;
+  --chrome-rail-pad: 0px;
+  --chrome-bar-icon: 26px;
+  --chrome-bar-icon-gap: 8px;
+  --chrome-icon-glyph: 18px;
+}
+
+/* default themes — chrome tokens are generated from palette.json (theme.css);
+ * only the --wb-* family's dark overrides remain hand-written here */
+
+html[data-theme='dark'],
+html[data-theme='dark-forest'] {
+  /* dark digs the code surface deeper — 12% black barely registered against
+   * the dark editor surface (QA 2026-09-19: "darker, contrasted more") */
+  --code-bg: color-mix(in srgb, var(--wb-editor-content-bg) 75%, black 25%);
+  /* whitespace markers a touch darker on dark themes (less text mixed in → closer
+   * to the editor bg) than the light-theme default in cm-theme.ts */
+  --wb-whitespace: color-mix(in srgb, color-mix(in srgb, var(--wb-text-color) 15%, var(--wb-editor-content-bg)) 70%, transparent);
+  /* context-box surface keeps the recessed dark tone */
+  --wb-context-box-bg: #2d2c33;
+  /* template reads as cream on the dark surface (matches the graph) */
+  --wb-node-template: #f8f0e3;
+  /* dark: a fixed grey band for graph + views (the neutral that reads well on dark),
+   * instead of the per-kind darkening used on light */
+  --wb-node-band: var(--wb-accent-color-light);        /* #44434d */
+  --wb-node-index-band: var(--wb-accent-color-light);
+  --wb-node-doc-band: var(--wb-accent-color-light);
+  --wb-node-zombie-band: var(--wb-accent-color-light);
+  /* dark declares a FIXED band; themes that leave this undefined (light) get
+   * treehouze's behavior instead -- the band darkens the node's OWN color
+   * (see Node.svelte's inline band; mirrors darkenHex(color, 0.7)) */
+  --wb-node-band-fixed: var(--wb-accent-color-light);
+  /* dark: the Edge chip's DEFAULT (uncolored-reftype) stroke matches the grey the
+   * graph actually RENDERS -- treehouze draws non-hover links at 53% alpha
+   * (`color + '88'`), so the rendered default sits lighter than the solid band.
+   * Themes that leave this undefined (light) keep the solid kind-color cascade. */
+  --wb-edge-link-default: color-mix(in srgb, var(--wb-accent-color-light) 53%, transparent);
+  /* dark: sentences sit closer to the muted accent so the ref mark pops — a brightened
+     leaf (same family as the leaf-green accent/links), not the old spring emerald */
+  --wb-snippet-text: color-mix(in srgb, var(--wb-text-color) 10%, var(--wb-accent-text-color));
+  --wb-snippet-mark: #7bce85;
+}
+
+/* dark-forest rides the dark block above for its formula-based tokens, but the two
+ * dark LITERALS don't fit its blue/gold palette: the search/context surface should
+ * be a darker shade of dark-forest's OWN background (not the dark theme's grey), and
+ * the snippet mark rides the theme's own wikilink gold. */
+html[data-theme='dark-forest'] {
+  --wb-context-box-bg: color-mix(in srgb, var(--wb-background-color) 80%, black 20%);
+  --wb-snippet-mark: var(--wb-syntax-wiki);
+}
+
+/* treehouze graph control panel + tooltip theme overrides.
+ * treehouze CSS uses var(--th-*, dark-fallback) with dark defaults.
+ * Vite bundles treehouze CSS separately, so its specificity can beat
+ * variable inheritance. We override consumed properties directly with
+ * !important to guarantee the theme applies. Dark themes rely on
+ * treehouze's built-in defaults except for the toggle accent color. */
+
+/* Define the --th-* tokens treehouze consumes (its CSS uses var(--th-*, dark-fallback))
+ * for the light theme, so its panel bg, input/button bg, hover highlight, and text all
+ * theme correctly — covers the interactive-hover ('button highlight') the per-selector
+ * overrides below don't reach. */
+html[data-theme='light'] {
+  --th-bg: var(--wb-background-accent-color);
+  --th-bg-input: var(--wb-textbox-color);
+  --th-bg-hover: var(--wb-hover-bg);
+  --th-text: var(--wb-text-color);
+  --th-text-secondary: var(--wb-accent-text-color);
+  --th-text-muted: var(--wb-accent-text-color);
+  --th-accent: var(--wb-hover-color);
+  --th-accent-knob: #ffffff;
+  --th-border: var(--wb-accent-color-dark);
+  --th-border-subtle: var(--wb-accent-color-light);
+  --th-accent-border: var(--wb-hover-color);
+}
+
+/* — light theme: full override — */
+html[data-theme='light'] .th-pane,
+html[data-theme='light'] .th-tooltip {
+  background: var(--wb-background-accent-color) !important;
+  border-color: var(--wb-accent-color-dark) !important;
+  color: var(--wb-accent-text-color) !important;
+}
+html[data-theme='light'] .th-pane-header {
+  border-bottom-color: var(--wb-accent-color-light) !important;
+}
+html[data-theme='light'] .th-pane-header:hover,
+html[data-theme='light'] .th-folder-header:hover {
+  background: var(--wb-hover-bg) !important;
+}
+html[data-theme='light'] .th-pane-title {
+  color: var(--wb-text-color) !important;
+}
+/* active control-pane tab. can't inherit treehouze's default: its light theme is a
+ * `.th-light` class we don't apply, and its DARK defaults (what the pane falls back to)
+ * never define --th-tab-active, so the underline drops to --th-text (our near-black
+ * --wb-text-color). so override directly — text stays readable, underline = the pane border. */
+html[data-theme='light'] .th-tab-btn.th-tab-active {
+  color: var(--wb-text-color) !important;
+  border-bottom-color: var(--wb-accent-color-dark) !important;
+}
+html[data-theme='light'] .th-tab-bar,
+html[data-theme='light'] .th-folder-body {
+  border-color: var(--wb-accent-color-light) !important;
+}
+html[data-theme='light'] .th-tab-btn,
+html[data-theme='light'] .th-pane-arrow,
+html[data-theme='light'] .th-folder-arrow,
+html[data-theme='light'] .th-blade-value,
+html[data-theme='light'] .th-label,
+html[data-theme='light'] .th-folder-title {
+  color: var(--wb-accent-text-color) !important;
+}
+html[data-theme='light'] .th-select,
+html[data-theme='light'] .th-btn,
+html[data-theme='light'] .th-toggle input[type="checkbox"] {
+  background: var(--wb-textbox-color) !important;
+  border-color: var(--wb-accent-color-dark) !important;
+  color: var(--wb-text-color) !important;
+}
+html[data-theme='light'] .th-btn:hover {
+  background: var(--wb-hover-bg) !important;
+}
+html[data-theme='light'] .th-toggle input[type="checkbox"]::after {
+  background: var(--wb-accent-text-color) !important;
+}
+html[data-theme='light'] .th-toggle input[type="checkbox"]:checked,
+html[data-theme='dark'] .th-toggle input[type="checkbox"]:checked {
+  background: var(--wb-syntax-wiki) !important;
+  border-color: var(--wb-syntax-wiki) !important;
+}
+html[data-theme='light'] .th-toggle input[type="checkbox"]:checked::after {
+  background: var(--wb-box-background) !important;
+}
+html[data-theme='light'] .th-tooltip-content {
+  color: var(--wb-text-color) !important;
+}
+/* wikilinks / links inside the hover preview read the light-theme link color */
+html[data-theme='light'] .th-tooltip-content a,
+html[data-theme='light'] .th-tooltip-content .wikilink {
+  color: var(--wb-syntax-wiki) !important;
+}
+
+body {
+  background-color: var(--wb-background-color);
+  color: var(--wb-text-color);
+}
+
+a {
+  color: var(--wb-link-color);
+}
+
+a:hover {
+  cursor: pointer;
+}
+
+code {
+  /* recede below the surface in BOTH themes (accent-light read LIGHTER on dark) */
+  background-color: var(--code-bg);
+}
+
+select {
+  flex-grow: 1;
+}
+
+/* uniform element patterns */
+
+/***********/
+/* buttons */
+/***********/
+
+/* icon button — the quiet square icon affordance (toolbar buttons, modal-corner
+ * close/settings, row chevrons). SKIN only; size (width/height/font-size) and
+ * placement stay per-site. NB: no bare global `.btn` — a previous one leaked
+ * margin into ConfirmDialog's scoped .btn variants. */
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  color: var(--wb-accent-text-color);
+  cursor: pointer;
+}
+
+.icon-btn:hover {
+  background-color: var(--wb-accent-color-light);
+  color: var(--wb-text-color);
+}
+
+.icon-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+  background: transparent;
+}
+
+/* block-display kills the inline-baseline gap so glyphs center exactly
+ * (the activity-bar rail recipe — ActivityBar/ViewToolBarSideBar pioneered it) */
+.icon-btn svg,
+.close-x svg {
+  display: block;
+}
+
+/* close/dismiss ×: the .icon-btn hover (accent fill, brightened glyph) in a circle.
+ * Each site gives it a SQUARE box so the circle stays round; size and placement
+ * stay per-site, same as .icon-btn. */
+.close-x {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-radius: 50%;
+  color: var(--wb-accent-text-color);
+  cursor: pointer;
+}
+
+.close-x:hover {
+  background-color: var(--wb-accent-color-light);
+  color: var(--wb-text-color);
+}
+
+.close-x:disabled {
+  opacity: 0.4;
+  cursor: default;
+  background: transparent;
+}
+
+/* secondary button — bordered neutral action (Select Vault, …) */
+.btn-secondary {
+  flex-shrink: 0;
+  background: var(--wb-box-background);
+  color: var(--wb-text-color);
+  border: 1px solid var(--wb-accent-color-dark);
+  border-radius: 4px;
+  padding: 6px 14px;
+  font-size: 0.9em;
+  cursor: pointer;
+}
+
+.btn-secondary:hover {
+  background: var(--wb-accent-color-light);
+}
+
+/* image buttons */
+
+.img-btn {
+  cursor: pointer;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.img-btn:hover {
+  transform: scale(1.15);
+}
+
+/* modals — ONE convention (RULED 2026-09-18): a sibling .modal-backdrop + a
+ * centered .modal-shell (the Settings/Confirm/Wizard look). Shells size
+ * themselves per-dialog; backdrop dim and shell placement/border can be
+ * overridden by a component's scoped rules (scoped specificity wins). */
+
+.modal-backdrop {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.3);
+  z-index: var(--z-modal-backdrop);
+}
+
+.modal-shell {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background-color: var(--wb-background-color);
+  border: 1px solid var(--wb-accent-color-light);
+  border-radius: 8px;
+  box-shadow: var(--shadow-modal);
+  z-index: var(--z-modal);
+  overflow: hidden;
+}
+
+/* hide scrollbar */
+
+.hide-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* hide actual scrollbar */
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+
+/***********/
+/* toggles  */
+/***********/
+
+/* usage: <input type="checkbox" class="toggle" /> */
+
+.toggle {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 36px;
+  height: 20px;
+  background-color: var(--wb-accent-color-dark);
+  border-radius: 10px;
+  position: relative;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+  flex-shrink: 0;
+}
+
+.toggle::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  background-color: var(--wb-accent-text-color);
+  border-radius: 50%;
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.toggle:checked {
+  background-color: var(--wb-hover-color);
+}
+
+.toggle:checked::after {
+  transform: translateX(16px);
+  background-color: white;
+}
+
+.toggle:focus-visible {
+  outline: 2px solid var(--wb-hover-color);
+  outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------------ shared tree utilities */
+
+/* tool toolbar — the outlined 22px button strip above tree views (FileTree +
+ * Knowtree share it verbatim; BulkToggles renders the same button anywhere) */
+.tree-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 8px;
+  border-bottom: 1px solid var(--wb-accent-color-light);
+  flex-shrink: 0;
+}
+
+.tree-toolbar-group {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.tree-toolbar-btn {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  background: none;
+  /* borderless + accent-fill hover, matching .icon-btn / the sidebar rail */
+  border: none;
+  border-radius: 5px;
+  color: var(--wb-accent-text-color);
+  cursor: pointer;
+}
+
+.tree-toolbar-btn:hover {
+  background-color: var(--wb-accent-color-light);
+  color: var(--wb-text-color);
+}
+
+/* accordion row — the fold-toggle row shell shared by the context widgets
+ * (ContextItem's ref rows ≡ ContextList's phase rows): the shared Caret's
+ * 20px slot (or an equal spacer), a min-width-0 cell, a count pill. */
+.acc-row {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+/* full-row hover wash — the same neutral wash the tree rows use */
+.acc-row:hover {
+  background-color: var(--wb-hover-bg);
+}
+
+/* the row wash subsumes the name-cell pill (the wash token is translucent, so the
+   two fills would stack into a darker blob); DocItem keeps its hover text tint */
+.acc-row:hover .context-item:hover {
+  background-color: transparent;
+}
+
+.acc-toggle-spacer {
+  flex-shrink: 0;
+  width: 20px;
+}
+
+.acc-cell {
+  flex: 1;
+  min-width: 0;
+}
+
+.acc-count {
+  flex-shrink: 0;
+  margin-left: 6px;   /* same unit as the row's caret/icon/text gap */
+  padding: 0 5px;
+  border-radius: 7px;
+  background: var(--wb-accent-color-dark);
+  color: var(--wb-accent-text-color);
+  font-size: 0.7em;
+  line-height: 1.6;
+}
+
+/* drag handle — used by Knowtree, FileTree, ContextPane */
+.drag-handle {
+  color: var(--wb-accent-text-color);
+  font-size: 0.7em;
+  opacity: 0.5;
+  padding: 0 4px;
+  flex-shrink: 0;
+  margin-left: auto;
+  cursor: grab;
+}
+
+.drag-handle:hover {
+  opacity: 1;
+}
+
+/* themed dropdowns — one consistent look app-wide (settings panels, wizards,
+   daily-note picker, …). Native <select> ignores background unless appearance
+   is reset, so we draw our own chevron. Components keep only layout overrides
+   (width/flex); visuals come from here. */
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  max-width: 50%;
+  color: var(--wb-text-color);
+  background-color: var(--wb-textbox-color);
+  border: 1px solid var(--wb-accent-color-light);
+  border-radius: 5px;
+  padding: 4px 26px 4px 8px;
+  font-size: 0.9em;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888888' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+  background-size: 12px;
+}
+
+select:hover {
+  border-color: var(--wb-accent-color-dark);
+}
+
+select:focus {
+  outline: none;
+  border-color: var(--wb-active-accent);
+}
+
+select:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* the open option list is OS-drawn; these apply where the platform honors them */
+select option {
+  background-color: var(--wb-background-color);
+  color: var(--wb-text-color);
+}

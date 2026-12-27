@@ -1,0 +1,88 @@
+# builds the Linux and Windows installers for a release tag on GitHub's runners and attaches
+# them to that tag's release. run it by hand: Actions > release-installers > Run workflow
+name: release-installers
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: release tag to build, e.g. v0.1.0
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      # windows git rewrites line endings by default, which changes the files yarn fetches from
+      # git dependencies and fails their checksums
+      - name: keep line endings as committed
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.tag }}
+          persist-credentials: false
+
+      - name: linux build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev patchelf
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+
+      # local development resolves the @wikibonsai packages through portal: paths into sibling
+      # repos; the runner has no siblings, so the build installs the published packages instead
+      - name: use the published packages
+        shell: bash
+        run: |
+          node -e '
+            const fs = require("fs");
+            const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+            const isPortal = (v) => typeof v === "string" && v.startsWith("portal:");
+            for (const [name, v] of Object.entries(pkg.resolutions || {})) if (isPortal(v)) delete pkg.resolutions[name];
+            for (const [name, v] of Object.entries(pkg.devDependencies || {})) if (isPortal(v)) delete pkg.devDependencies[name];
+            const left = Object.entries(pkg.dependencies || {}).filter(([, v]) => isPortal(v));
+            if (left.length) { console.error("portal dependencies left:", left); process.exit(1); }
+            fs.writeFileSync("package.json", JSON.stringify(pkg, null, 2) + "\n");
+          '
+          # the starter generator reads sibling repos; the published synth-core already carries it
+          printf '%s\n' '{ "build": { "beforeBuildCommand": "yarn gen:settings && yarn vite build" } }' > tauri.ci.conf.json
+          # yarn's age gate quarantines packages published in the last days; ours are trusted
+          printf '\nnpmPreapprovedPackages:\n  - "@wikibonsai/*"\n' >> .yarnrc.yml
+
+      - name: install
+        shell: bash
+        env:
+          YARN_ENABLE_IMMUTABLE_INSTALLS: 'false'
+        run: |
+          corepack enable
+          yarn install
+
+      # the release already exists (it holds the macOS dmg): upload into it, leave its notes alone
+      - name: release id
+        id: release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag }}
+        run: echo "id=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json databaseId --jq .databaseId)" >> "$GITHUB_OUTPUT"
+
+      - uses: tauri-apps/tauri-action@2bdb93444bec41549fade7826d20ae1631b599eb # action-v1.0.1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          releaseId: ${{ steps.release.outputs.id }}
+          includeUpdaterJson: false
+          args: --config tauri.ci.conf.json

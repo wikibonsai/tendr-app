@@ -1,0 +1,55 @@
+[package]
+name = "app"
+version = "0.1.0"
+description = "A Tauri App"
+authors = ["you"]
+license = "MPL-2.0"
+repository = ""
+default-run = "app"
+edition = "2021"
+rust-version = "1.77.2"
+
+# [[test]]
+# name = "unit-tests"
+# path = "test/file_opts.spec.rs"
+
+# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
+
+# `_lib` suffix avoids a name collision with the binary; the entry point lives
+# in the library crate so the mobile launch path can share it.
+[lib]
+name = "app_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+serde_json = "1.0"
+serde = { version = "1.0", features = ["derive"] }
+tauri = { version = "2", features = ["protocol-asset"] }
+tauri-plugin-fs = "2"
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2.7.3"
+tauri-plugin-window-state = "2"
+notify = { version = "7", features = ["macos_fsevent"] }
+notify-debouncer-full = "0.4"
+trash = "5.2.3"
+glob = "0.3"
+percent-encoding = "2.3.2"
+
+[dev-dependencies]
+tempfile = "3"
+# the mock runtime: test/vault/grants.rs drives plugin-fs through a granted vault
+tauri = { version = "2", features = ["protocol-asset", "test"] }
+
+# integration tests that need no private items live in test/ beside the unit tests
+[[test]]
+name = "fs_scope"
+path = "test/fs_scope.rs"
+
+[features]
+# this feature is used for production builds or when `devPath` points to the filesystem and the built-in dev server is disabled.
+# If you use cargo directly instead of tauri's cli you can use this feature flag to switch between tauri's `dev` and `build` modes.
+# DO NOT REMOVE!!
+custom-protocol = [ "tauri/custom-protocol" ]

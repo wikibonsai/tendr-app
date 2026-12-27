@@ -1,0 +1,20 @@
+// WikiBonsai Syntax — Design Notes
+//
+// We use CM6 ViewPlugin + Decoration (regex-based) instead of a Lezer grammar.
+//
+// Reasons:
+// - wikirefs/caml-mkdn already define the canonical regex patterns
+// - A Lezer grammar would duplicate those patterns in a different format
+// - Decoration-based highlighting is simpler for inline syntax extensions
+// - The scan() functions from wikirefs/caml-mkdn handle full parsing for indexing
+//
+// Highlighting (this package):
+//   Regex patterns → CM6 Decorations → CSS classes → colors
+//   Used for: visual syntax highlighting in the editor
+//
+// Indexing (separate, via caudex integration):
+//   wikirefs.scan(content) → structured parse results
+//   caml.scan(content) → structured parse results
+//   Used for: building the knowledge graph, completions, diagnostics
+//
+// This file is kept as documentation. The actual implementation is in index.ts.

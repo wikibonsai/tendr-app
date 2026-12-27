@@ -1,0 +1,20 @@
+{
+  "fresh": [
+    ".tendr/.gitignore"
+  ],
+  "starters": {
+    "minima": [
+      ".tendr/.gitignore",
+      ".tendr/starter.json",
+      "_media/wikibonsai-light-nobg.png",
+      "config.toml",
+      "daily-note/.gitkeep",
+      "t.attr.toml",
+      "t.doc.toml",
+      "tree/entries/bonsai.md",
+      "tree/entries/leaf.md",
+      "tree/index/i.branch.md",
+      "tree/index/i.root.md"
+    ]
+  }
+}

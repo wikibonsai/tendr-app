@@ -1,0 +1,3 @@
+<!-- the same `global` shim as src/app.html (the toml parser behind trug-config reads `global.Date`):
+     Storybook's preview page sets it itself; the vitest stories project (vite.config.ts) gets it from here -->
+<script>if (typeof global === 'undefined') { window.global = window; }</script>

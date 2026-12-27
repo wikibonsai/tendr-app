@@ -1,0 +1,2 @@
+<!-- carbon:compass -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 32 32"><path fill="currentColor" d="m21.87 7.67l-8.2 4.1a2 2 0 0 0-.9.9l-4.1 8.2a1 1 0 0 0 1.36 1.36l8.2-4.1a2 2 0 0 0 .9-.9l4.1-8.2a1 1 0 0 0-1.36-1.36M16 18a2 2 0 1 1 2-2a2 2 0 0 1-2 2"/><path fill="currentColor" d="M16 30a14 14 0 1 1 14-14a14.016 14.016 0 0 1-14 14m0-26a12 12 0 1 0 12 12A12.014 12.014 0 0 0 16 4"/></svg>
